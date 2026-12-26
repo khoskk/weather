@@ -30,6 +30,7 @@ let formMode = 'main';
 let chosenCity = null;
 let searchTimer = null;
 let searchId = 0;
+let forecastId = 0;
 
 function createEl(tag, className, text) {
   const el = document.createElement(tag);
@@ -169,11 +170,19 @@ async function loadForecast() {
   if (place === undefined) {
     return;
   }
+  forecastId++;
+  const id = forecastId;
   showStatus('Загружаем прогноз...', 'loading');
   try {
     const data = await getForecast(place);
+    if (id !== forecastId) {
+      return;
+    }
     renderForecast(place, data);
   } catch (error) {
+    if (id !== forecastId) {
+      return;
+    }
     showStatus('Не удалось загрузить прогноз. Проверьте подключение к интернету и попробуйте еще раз.', 'error');
   }
 }
