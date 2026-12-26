@@ -23,13 +23,15 @@ async function searchCities(name) {
   if (!Array.isArray(data.results)) {
     return [];
   }
-  return data.results.map((item) => {
-    return {
-      id: item.id,
-      name: item.name,
-      region: [item.admin1, item.country].filter(Boolean).join(', '),
-      lat: item.latitude,
-      lon: item.longitude
-    };
-  });
+  return data.results
+    .slice(0, suggestionsLimit)
+    .map((item) => {
+      return {
+        id: item.id,
+        name: item.name,
+        region: [item.admin1, item.country].filter(Boolean).join(', '),
+        lat: item.latitude,
+        lon: item.longitude
+      };
+    });
 }

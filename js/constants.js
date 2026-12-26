@@ -5,6 +5,9 @@ const currentFields = 'temperature_2m,apparent_temperature,relative_humidity_2m,
 const dailyFields = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
 const forecastDays = 3;
 const searchCount = 10;
+const searchDelay = 300;
+const searchMinLength = 2;
+const suggestionsLimit = 5;
 const geoTimeout = 10000;
 
 const weatherCodes = {

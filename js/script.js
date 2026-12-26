@@ -16,10 +16,15 @@ const cityModal = document.getElementById('city-modal');
 const modalTitle = document.getElementById('modal-title');
 const modalText = document.getElementById('modal-text');
 const cityForm = document.getElementById('city-form');
+const cityField = document.getElementById('city-field');
 const cityInput = document.getElementById('city-input');
+const suggestionsElement = document.getElementById('suggestions');
 const cancelButton = document.getElementById('cancel-btn');
 
 let state = { main: null };
+let chosenCity = null;
+let searchTimer = null;
+let searchId = 0;
 
 function createEl(tag, className, text) {
   const el = document.createElement(tag);
@@ -164,8 +169,72 @@ function requestLocation() {
   }, { timeout: geoTimeout });
 }
 
+function hideSuggestions() {
+  suggestionsElement.hidden = true;
+  suggestionsElement.textContent = '';
+}
+
+function showSuggestionsMessage(text) {
+  suggestionsElement.textContent = '';
+  suggestionsElement.append(createEl('li', 'suggestions-message', text));
+  suggestionsElement.hidden = false;
+}
+
+function chooseCity(city) {
+  chosenCity = city;
+  cityInput.value = city.name;
+  stopSearch();
+  cityInput.focus();
+}
+
+function renderSuggestions(cities) {
+  suggestionsElement.textContent = '';
+  cities.forEach((city) => {
+    const item = createEl('li', 'suggestions-item');
+    const button = createEl('button', 'suggestion');
+    button.type = 'button';
+    button.append(createEl('span', 'suggestion-name', city.name), createEl('span', 'suggestion-region', city.region));
+    button.addEventListener('click', () => {
+      chooseCity(city);
+    });
+    item.append(button);
+    suggestionsElement.append(item);
+  });
+  suggestionsElement.hidden = false;
+}
+
+async function findSuggestions(text) {
+  searchId++;
+  const id = searchId;
+  showSuggestionsMessage('Поиск...');
+  try {
+    const cities = await searchCities(text);
+    if (id !== searchId) {
+      return;
+    }
+    if (cities.length === 0) {
+      showSuggestionsMessage('Город не найден');
+      return;
+    }
+    renderSuggestions(cities);
+  } catch (error) {
+    if (id !== searchId) {
+      return;
+    }
+    showSuggestionsMessage('Не удалось загрузить список городов');
+  }
+}
+
+function stopSearch() {
+  clearTimeout(searchTimer);
+  searchId++;
+  hideSuggestions();
+}
+
 function openCityForm(text) {
   cityForm.reset();
+  chosenCity = null;
+  stopSearch();
   modalTitle.textContent = 'Укажите ваш город';
   modalText.textContent = text;
   modalText.hidden = text === '';
@@ -175,6 +244,7 @@ function openCityForm(text) {
 }
 
 function closeCityForm() {
+  stopSearch();
   cityModal.hidden = true;
 }
 
@@ -192,12 +262,37 @@ function addPlace(city) {
 
 async function submitCity(event) {
   event.preventDefault();
-  const city = await findCity(cityInput.value.trim());
+  const text = cityInput.value.trim();
+  stopSearch();
+  let city = chosenCity;
+  if (city === null) {
+    city = await findCity(text);
+  }
   if (city === null) {
     return;
   }
   addPlace(city);
 }
+
+cityInput.addEventListener('input', () => {
+  chosenCity = null;
+  clearTimeout(searchTimer);
+  const text = cityInput.value.trim();
+  if (text.length < searchMinLength) {
+    searchId++;
+    hideSuggestions();
+    return;
+  }
+  searchTimer = setTimeout(() => {
+    findSuggestions(text);
+  }, searchDelay);
+});
+
+document.addEventListener('click', (event) => {
+  if (!cityField.contains(event.target)) {
+    hideSuggestions();
+  }
+});
 
 cityForm.addEventListener('submit', submitCity);
 retryButton.addEventListener('click', loadForecast);
