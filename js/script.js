@@ -199,6 +199,7 @@ async function loadForecast() {
 
 function selectPlace(index) {
   state.selected = index;
+  saveState(state);
   renderTabs();
   loadForecast();
 }
@@ -211,6 +212,7 @@ function removeCity(index) {
   } else if (state.selected > index) {
     state.selected--;
   }
+  saveState(state);
   renderTabs();
   if (wasSelected) {
     loadForecast();
@@ -239,6 +241,7 @@ function requestLocation() {
     closeCityForm();
     state.main = { name: currentPlaceName, lat: position.coords.latitude, lon: position.coords.longitude };
     state.selected = 0;
+    saveState(state);
     renderTabs();
     loadForecast();
   }, (error) => {
@@ -365,6 +368,7 @@ function addPlace(city) {
     state.cities.push(place);
     state.selected = state.cities.length;
   }
+  saveState(state);
   closeCityForm();
   renderTabs();
   loadForecast();
@@ -447,5 +451,12 @@ addButton.addEventListener('click', () => {
   openCityForm('extra', '');
 });
 
-renderTabs();
-requestLocation();
+const savedState = loadState();
+if (savedState === null) {
+  renderTabs();
+  requestLocation();
+} else {
+  state = savedState;
+  renderTabs();
+  loadForecast();
+}

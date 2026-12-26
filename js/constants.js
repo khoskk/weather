@@ -1,5 +1,6 @@
 const forecastUrl = 'https://api.open-meteo.com/v1/forecast';
 const geocodingUrl = 'https://geocoding-api.open-meteo.com/v1/search';
+const stateKey = 'weather-state';
 const currentPlaceName = 'Текущее местоположение';
 const currentFields = 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code';
 const dailyFields = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
