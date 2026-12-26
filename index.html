@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Прогноз погоды</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1 class="title">Прогноз погоды</h1>
+      <button class="btn" id="refresh-btn" type="button">Обновить</button>
+    </header>
+
+    <nav class="places">
+      <div class="tabs" id="tabs"></div>
+      <button class="btn btn-light" id="add-btn" type="button">+ Добавить город</button>
+    </nav>
+
+    <section class="panel">
+      <div class="status" id="status">
+        <div class="spinner" id="spinner"></div>
+        <p class="status-text" id="status-text" aria-live="polite">Загрузка...</p>
+        <button class="btn" id="retry-btn" type="button" hidden>Повторить</button>
+      </div>
+
+      <div class="forecast" id="forecast" hidden>
+        <div class="forecast-header">
+          <div class="place">
+            <h2 class="place-name" id="place-name"></h2>
+            <p class="place-region" id="place-region"></p>
+          </div>
+          <p class="updated" id="updated"></p>
+        </div>
+
+        <div class="current">
+          <div class="current-main">
+            <img class="current-icon" id="current-icon" src="img/icons/cloudy.svg" alt="">
+            <p class="current-temp" id="current-temp"></p>
+          </div>
+          <div class="current-info">
+            <p class="current-text" id="current-text"></p>
+            <p class="current-detail" id="current-feels"></p>
+            <p class="current-detail" id="current-humidity"></p>
+            <p class="current-detail" id="current-wind"></p>
+          </div>
+        </div>
+
+        <h3 class="days-title">Прогноз на 3 дня</h3>
+        <ul class="days" id="days"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="city-modal" hidden>
+    <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 class="modal-title" id="modal-title">Добавить город</h2>
+      <p class="modal-text" id="modal-text" hidden></p>
+      <form class="city-form" id="city-form" novalidate>
+        <div class="city-field" id="city-field">
+          <input class="city-input" id="city-input" type="text" placeholder="Название города" aria-label="Название города" autocomplete="off">
+          <ul class="suggestions" id="suggestions" hidden></ul>
+        </div>
+        <p class="city-error" id="city-error" role="alert" hidden></p>
+        <div class="modal-buttons">
+          <button class="btn" id="submit-btn" type="submit">Добавить</button>
+          <button class="btn btn-light" id="cancel-btn" type="button">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
