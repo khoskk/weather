@@ -19,6 +19,8 @@ const cityForm = document.getElementById('city-form');
 const cityField = document.getElementById('city-field');
 const cityInput = document.getElementById('city-input');
 const suggestionsElement = document.getElementById('suggestions');
+const cityError = document.getElementById('city-error');
+const submitButton = document.getElementById('submit-btn');
 const cancelButton = document.getElementById('cancel-btn');
 
 let state = { main: null };
@@ -169,6 +171,12 @@ function requestLocation() {
   }, { timeout: geoTimeout });
 }
 
+function setCityError(text) {
+  cityError.textContent = text;
+  cityError.hidden = text === '';
+  cityInput.classList.toggle('city-input-error', text !== '');
+}
+
 function hideSuggestions() {
   suggestionsElement.hidden = true;
   suggestionsElement.textContent = '';
@@ -184,6 +192,7 @@ function chooseCity(city) {
   chosenCity = city;
   cityInput.value = city.name;
   stopSearch();
+  setCityError('');
   cityInput.focus();
 }
 
@@ -235,6 +244,7 @@ function openCityForm(text) {
   cityForm.reset();
   chosenCity = null;
   stopSearch();
+  setCityError('');
   modalTitle.textContent = 'Укажите ваш город';
   modalText.textContent = text;
   modalText.hidden = text === '';
@@ -264,18 +274,37 @@ async function submitCity(event) {
   event.preventDefault();
   const text = cityInput.value.trim();
   stopSearch();
-  let city = chosenCity;
-  if (city === null) {
-    city = await findCity(text);
-  }
-  if (city === null) {
+  if (text === '') {
+    setCityError('Введите название города');
     return;
   }
+
+  let city = chosenCity;
+  if (city === null) {
+    submitButton.disabled = true;
+    try {
+      city = await findCity(text);
+    } catch (error) {
+      setCityError('Не удалось проверить город. Попробуйте еще раз');
+      return;
+    } finally {
+      submitButton.disabled = false;
+    }
+    if (cityModal.hidden || cityInput.value.trim() !== text) {
+      return;
+    }
+    if (city === null) {
+      setCityError('Город не найден. Проверьте название');
+      return;
+    }
+  }
+
   addPlace(city);
 }
 
 cityInput.addEventListener('input', () => {
   chosenCity = null;
+  setCityError('');
   clearTimeout(searchTimer);
   const text = cityInput.value.trim();
   if (text.length < searchMinLength) {
