@@ -1,3 +1,4 @@
+const refreshButton = document.getElementById('refresh-btn');
 const tabsElement = document.getElementById('tabs');
 const addButton = document.getElementById('add-btn');
 const statusElement = document.getElementById('status');
@@ -7,6 +8,7 @@ const retryButton = document.getElementById('retry-btn');
 const forecastElement = document.getElementById('forecast');
 const placeName = document.getElementById('place-name');
 const placeRegion = document.getElementById('place-region');
+const updatedElement = document.getElementById('updated');
 const currentIcon = document.getElementById('current-icon');
 const currentTemp = document.getElementById('current-temp');
 const currentText = document.getElementById('current-text');
@@ -84,6 +86,12 @@ function formatDate(isoDate) {
   return date.getDate() + ' ' + months[date.getMonth()];
 }
 
+function formatTime(date) {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return hours + ':' + minutes;
+}
+
 function showStatus(text, type) {
   statusText.textContent = text;
   spinnerElement.hidden = type !== 'loading';
@@ -119,6 +127,7 @@ function renderTabs() {
     tabsElement.append(tab);
   });
   addButton.hidden = state.main === null;
+  refreshButton.disabled = state.main === null;
 }
 
 function renderCurrent(current) {
@@ -161,6 +170,7 @@ function renderForecast(place, data) {
   placeName.textContent = place.name;
   placeRegion.textContent = place.region || '';
   placeRegion.hidden = !place.region;
+  updatedElement.textContent = 'Обновлено в ' + formatTime(new Date());
   statusElement.hidden = true;
   forecastElement.hidden = false;
 }
@@ -431,6 +441,7 @@ cityModal.addEventListener('click', (event) => {
 
 cityForm.addEventListener('submit', submitCity);
 cancelButton.addEventListener('click', closeCityForm);
+refreshButton.addEventListener('click', loadForecast);
 retryButton.addEventListener('click', loadForecast);
 addButton.addEventListener('click', () => {
   openCityForm('extra', '');
