@@ -17,3 +17,19 @@ function getForecast(place) {
     forecast_days: forecastDays
   });
 }
+
+async function searchCities(name) {
+  const data = await requestJson(geocodingUrl, { name: name, count: searchCount, language: 'ru', format: 'json' });
+  if (!Array.isArray(data.results)) {
+    return [];
+  }
+  return data.results.map((item) => {
+    return {
+      id: item.id,
+      name: item.name,
+      region: [item.admin1, item.country].filter(Boolean).join(', '),
+      lat: item.latitude,
+      lon: item.longitude
+    };
+  });
+}

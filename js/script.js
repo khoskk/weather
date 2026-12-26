@@ -4,6 +4,7 @@ const statusText = document.getElementById('status-text');
 const retryButton = document.getElementById('retry-btn');
 const forecastElement = document.getElementById('forecast');
 const placeName = document.getElementById('place-name');
+const placeRegion = document.getElementById('place-region');
 const currentIcon = document.getElementById('current-icon');
 const currentTemp = document.getElementById('current-temp');
 const currentText = document.getElementById('current-text');
@@ -11,6 +12,12 @@ const currentFeels = document.getElementById('current-feels');
 const currentHumidity = document.getElementById('current-humidity');
 const currentWind = document.getElementById('current-wind');
 const daysElement = document.getElementById('days');
+const cityModal = document.getElementById('city-modal');
+const modalTitle = document.getElementById('modal-title');
+const modalText = document.getElementById('modal-text');
+const cityForm = document.getElementById('city-form');
+const cityInput = document.getElementById('city-input');
+const cancelButton = document.getElementById('cancel-btn');
 
 let state = { main: null };
 
@@ -106,6 +113,8 @@ function renderForecast(place, data) {
   renderCurrent(data.current);
   renderDays(data.daily);
   placeName.textContent = place.name;
+  placeRegion.textContent = place.region || '';
+  placeRegion.hidden = !place.region;
   statusElement.hidden = true;
   forecastElement.hidden = false;
 }
@@ -120,16 +129,77 @@ async function loadForecast() {
   }
 }
 
+function showCityForm(text) {
+  showStatus('Укажите город, чтобы увидеть прогноз.', 'info');
+  openCityForm(text + ' Введите город, чтобы получить прогноз.');
+}
+
 function requestLocation() {
+  if (!navigator.geolocation) {
+    showCityForm('Ваш браузер не поддерживает геолокацию.');
+    return;
+  }
   showStatus('Определяем местоположение...', 'loading');
+  const timer = setTimeout(() => {
+    showCityForm('Не удалось определить местоположение.');
+  }, geoTimeout);
   navigator.geolocation.getCurrentPosition((position) => {
+    clearTimeout(timer);
+    if (state.main !== null) {
+      return;
+    }
+    closeCityForm();
     state.main = { name: currentPlaceName, lat: position.coords.latitude, lon: position.coords.longitude };
     loadForecast();
-  }, () => {
-    showStatus('Не удалось определить местоположение.', 'info');
+  }, (error) => {
+    clearTimeout(timer);
+    if (state.main !== null || !cityModal.hidden) {
+      return;
+    }
+    let text = 'Не удалось определить местоположение.';
+    if (error.code === error.PERMISSION_DENIED) {
+      text = 'Доступ к геопозиции запрещен.';
+    }
+    showCityForm(text);
   }, { timeout: geoTimeout });
 }
 
+function openCityForm(text) {
+  cityForm.reset();
+  modalTitle.textContent = 'Укажите ваш город';
+  modalText.textContent = text;
+  modalText.hidden = text === '';
+  cancelButton.hidden = true;
+  cityModal.hidden = false;
+  cityInput.focus();
+}
+
+function closeCityForm() {
+  cityModal.hidden = true;
+}
+
+async function findCity(text) {
+  const cities = await searchCities(text);
+  const name = text.toLowerCase();
+  return cities.find((city) => city.name.toLowerCase() === name) || null;
+}
+
+function addPlace(city) {
+  state.main = { id: city.id, name: city.name, region: city.region, lat: city.lat, lon: city.lon };
+  closeCityForm();
+  loadForecast();
+}
+
+async function submitCity(event) {
+  event.preventDefault();
+  const city = await findCity(cityInput.value.trim());
+  if (city === null) {
+    return;
+  }
+  addPlace(city);
+}
+
+cityForm.addEventListener('submit', submitCity);
 retryButton.addEventListener('click', loadForecast);
 
 requestLocation();
