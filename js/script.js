@@ -1,5 +1,7 @@
 const statusElement = document.getElementById('status');
+const spinnerElement = document.getElementById('spinner');
 const statusText = document.getElementById('status-text');
+const retryButton = document.getElementById('retry-btn');
 const forecastElement = document.getElementById('forecast');
 const placeName = document.getElementById('place-name');
 const currentIcon = document.getElementById('current-icon');
@@ -57,6 +59,15 @@ function formatDate(isoDate) {
   return date.getDate() + ' ' + months[date.getMonth()];
 }
 
+function showStatus(text, type) {
+  statusText.textContent = text;
+  spinnerElement.hidden = type !== 'loading';
+  retryButton.hidden = type !== 'error';
+  statusElement.classList.toggle('status-error', type === 'error');
+  statusElement.hidden = false;
+  forecastElement.hidden = true;
+}
+
 function renderCurrent(current) {
   const weather = getWeather(current.weather_code);
   currentIcon.src = getIconSrc(weather.icon);
@@ -100,17 +111,25 @@ function renderForecast(place, data) {
 }
 
 async function loadForecast() {
-  const data = await getForecast(state.main);
-  renderForecast(state.main, data);
+  showStatus('Загружаем прогноз...', 'loading');
+  try {
+    const data = await getForecast(state.main);
+    renderForecast(state.main, data);
+  } catch (error) {
+    showStatus('Не удалось загрузить прогноз. Проверьте подключение к интернету и попробуйте еще раз.', 'error');
+  }
 }
 
 function requestLocation() {
+  showStatus('Определяем местоположение...', 'loading');
   navigator.geolocation.getCurrentPosition((position) => {
     state.main = { name: currentPlaceName, lat: position.coords.latitude, lon: position.coords.longitude };
     loadForecast();
   }, () => {
-    statusText.textContent = 'Не удалось определить местоположение.';
+    showStatus('Не удалось определить местоположение.', 'info');
   }, { timeout: geoTimeout });
 }
+
+retryButton.addEventListener('click', loadForecast);
 
 requestLocation();
