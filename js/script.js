@@ -1,3 +1,5 @@
+const tabsElement = document.getElementById('tabs');
+const addButton = document.getElementById('add-btn');
 const statusElement = document.getElementById('status');
 const spinnerElement = document.getElementById('spinner');
 const statusText = document.getElementById('status-text');
@@ -23,7 +25,8 @@ const cityError = document.getElementById('city-error');
 const submitButton = document.getElementById('submit-btn');
 const cancelButton = document.getElementById('cancel-btn');
 
-let state = { main: null };
+let state = { main: null, cities: [], selected: 0 };
+let formMode = 'main';
 let chosenCity = null;
 let searchTimer = null;
 let searchId = 0;
@@ -35,6 +38,13 @@ function createEl(tag, className, text) {
     el.textContent = text;
   }
   return el;
+}
+
+function getPlaces() {
+  if (state.main === null) {
+    return [];
+  }
+  return [state.main].concat(state.cities);
 }
 
 function getWeather(code) {
@@ -82,6 +92,34 @@ function showStatus(text, type) {
   forecastElement.hidden = true;
 }
 
+function renderTabs() {
+  tabsElement.textContent = '';
+  getPlaces().forEach((place, index) => {
+    const tab = createEl('div', 'tab');
+    if (index === state.selected) {
+      tab.classList.add('tab-active');
+    }
+    const button = createEl('button', 'tab-btn', place.name);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      selectPlace(index);
+    });
+    tab.append(button);
+    if (index > 0) {
+      const removeButton = createEl('button', 'tab-remove', '×');
+      removeButton.type = 'button';
+      removeButton.title = 'Удалить город';
+      removeButton.setAttribute('aria-label', 'Удалить город ' + place.name);
+      removeButton.addEventListener('click', () => {
+        removeCity(index);
+      });
+      tab.append(removeButton);
+    }
+    tabsElement.append(tab);
+  });
+  addButton.hidden = state.main === null;
+}
+
 function renderCurrent(current) {
   const weather = getWeather(current.weather_code);
   currentIcon.src = getIconSrc(weather.icon);
@@ -127,18 +165,42 @@ function renderForecast(place, data) {
 }
 
 async function loadForecast() {
+  const place = getPlaces()[state.selected];
+  if (place === undefined) {
+    return;
+  }
   showStatus('Загружаем прогноз...', 'loading');
   try {
-    const data = await getForecast(state.main);
-    renderForecast(state.main, data);
+    const data = await getForecast(place);
+    renderForecast(place, data);
   } catch (error) {
     showStatus('Не удалось загрузить прогноз. Проверьте подключение к интернету и попробуйте еще раз.', 'error');
   }
 }
 
+function selectPlace(index) {
+  state.selected = index;
+  renderTabs();
+  loadForecast();
+}
+
+function removeCity(index) {
+  const wasSelected = state.selected === index;
+  state.cities.splice(index - 1, 1);
+  if (wasSelected) {
+    state.selected = 0;
+  } else if (state.selected > index) {
+    state.selected--;
+  }
+  renderTabs();
+  if (wasSelected) {
+    loadForecast();
+  }
+}
+
 function showCityForm(text) {
   showStatus('Укажите город, чтобы увидеть прогноз.', 'info');
-  openCityForm(text + ' Введите город, чтобы получить прогноз.');
+  openCityForm('main', text + ' Введите город, чтобы получить прогноз.');
 }
 
 function requestLocation() {
@@ -157,6 +219,8 @@ function requestLocation() {
     }
     closeCityForm();
     state.main = { name: currentPlaceName, lat: position.coords.latitude, lon: position.coords.longitude };
+    state.selected = 0;
+    renderTabs();
     loadForecast();
   }, (error) => {
     clearTimeout(timer);
@@ -240,15 +304,20 @@ function stopSearch() {
   hideSuggestions();
 }
 
-function openCityForm(text) {
+function openCityForm(mode, text) {
+  formMode = mode;
   cityForm.reset();
   chosenCity = null;
   stopSearch();
   setCityError('');
-  modalTitle.textContent = 'Укажите ваш город';
+  if (mode === 'main') {
+    modalTitle.textContent = 'Укажите ваш город';
+  } else {
+    modalTitle.textContent = 'Добавить город';
+  }
   modalText.textContent = text;
   modalText.hidden = text === '';
-  cancelButton.hidden = true;
+  cancelButton.hidden = mode === 'main';
   cityModal.hidden = false;
   cityInput.focus();
 }
@@ -264,9 +333,21 @@ async function findCity(text) {
   return cities.find((city) => city.name.toLowerCase() === name) || null;
 }
 
+function hasPlace(city) {
+  return getPlaces().some((place) => place.id === city.id);
+}
+
 function addPlace(city) {
-  state.main = { id: city.id, name: city.name, region: city.region, lat: city.lat, lon: city.lon };
+  const place = { id: city.id, name: city.name, region: city.region, lat: city.lat, lon: city.lon };
+  if (formMode === 'main') {
+    state.main = place;
+    state.selected = 0;
+  } else {
+    state.cities.push(place);
+    state.selected = state.cities.length;
+  }
   closeCityForm();
+  renderTabs();
   loadForecast();
 }
 
@@ -299,6 +380,10 @@ async function submitCity(event) {
     }
   }
 
+  if (hasPlace(city)) {
+    setCityError('Этот город уже добавлен');
+    return;
+  }
   addPlace(city);
 }
 
@@ -323,7 +408,24 @@ document.addEventListener('click', (event) => {
   }
 });
 
-cityForm.addEventListener('submit', submitCity);
-retryButton.addEventListener('click', loadForecast);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !cityModal.hidden && formMode === 'extra') {
+    closeCityForm();
+  }
+});
 
+cityModal.addEventListener('click', (event) => {
+  if (event.target === cityModal && formMode === 'extra') {
+    closeCityForm();
+  }
+});
+
+cityForm.addEventListener('submit', submitCity);
+cancelButton.addEventListener('click', closeCityForm);
+retryButton.addEventListener('click', loadForecast);
+addButton.addEventListener('click', () => {
+  openCityForm('extra', '');
+});
+
+renderTabs();
 requestLocation();
