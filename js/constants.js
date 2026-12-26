@@ -8,6 +8,7 @@ const searchCount = 10;
 const searchDelay = 300;
 const searchMinLength = 2;
 const suggestionsLimit = 5;
+const cityFeatureCode = 'PPL';
 const geoTimeout = 10000;
 
 const weatherCodes = {

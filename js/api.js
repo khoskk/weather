@@ -24,6 +24,7 @@ async function searchCities(name) {
     return [];
   }
   return data.results
+    .filter((item) => typeof item.feature_code === 'string' && item.feature_code.startsWith(cityFeatureCode))
     .slice(0, suggestionsLimit)
     .map((item) => {
       return {
