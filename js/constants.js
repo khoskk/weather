@@ -32,7 +32,7 @@ const weatherCodes = {
   71: { text: 'Небольшой снег', icon: 'snow' },
   73: { text: 'Снег', icon: 'snow' },
   75: { text: 'Сильный снег', icon: 'snow' },
-  77: { text: 'Снежная крупа', icon: 'snow' },
+  77: { text: 'Небольшой снег', icon: 'snow' },
   80: { text: 'Небольшой ливень', icon: 'rain' },
   81: { text: 'Ливень', icon: 'rain' },
   82: { text: 'Сильный ливень', icon: 'rain' },
